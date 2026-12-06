@@ -49,7 +49,10 @@ public static class BerthyBuilderExtensions
         return builder;
     }
 
-    /// <summary>Lets <c>aspire deploy</c> run <c>berthy deploy</c> for this project in the given Berthy environment.</summary>
+    /// <summary>
+    /// Lets <c>aspire deploy</c> run <c>berthy deploy</c>, and <c>aspire destroy</c> run <c>berthy destroy</c>, for this
+    /// project in the given Berthy environment.
+    /// </summary>
     /// <param name="builder">The Berthy project.</param>
     /// <param name="environment">The Berthy environment, such as <c>dev</c> or <c>prod</c>.</param>
     /// <param name="berthyPath">The berthy CLI to run: a file name on PATH or a full path.</param>
@@ -65,6 +68,18 @@ public static class BerthyBuilderExtensions
         ArgumentException.ThrowIfNullOrEmpty(berthyPath);
 
         builder.Resource.Deployment = new BerthyDeployTarget(environment, berthyPath);
+        return builder;
+    }
+
+    /// <summary>
+    /// Makes <c>aspire destroy</c> delete the volumes of every app in the environment too (<c>berthy destroy --volumes</c>).
+    /// Without it, destroy keeps them, as Berthy does.
+    /// </summary>
+    /// <param name="builder">The Berthy project.</param>
+    public static IResourceBuilder<BerthyProjectResource> WithDestroyVolumes(this IResourceBuilder<BerthyProjectResource> builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Resource.DestroyVolumes = true;
         return builder;
     }
 

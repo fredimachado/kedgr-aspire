@@ -16,8 +16,8 @@ public sealed class BerthyProjectResource : Resource, IComputeEnvironmentResourc
     internal const string DeployTag = "berthy-deploy";
 
     /// <summary>
-    /// Creates a Berthy project with a publish step that writes its manifest and a deploy step that runs
-    /// <c>berthy deploy</c> on it.
+    /// Creates a Berthy project with a publish step that writes its manifest, a deploy step that runs
+    /// <c>berthy deploy</c> on it, and a destroy step that runs <c>berthy destroy</c> on its environment.
     /// </summary>
     /// <param name="name">The Berthy project name: lowercase letters, digits, '-' and '_'.</param>
     public BerthyProjectResource(string name) : base(name)
@@ -43,7 +43,17 @@ public sealed class BerthyProjectResource : Resource, IComputeEnvironmentResourc
             deploy.DependsOn(publish);
             deploy.DependsOn(WellKnownPipelineSteps.DeployPrereq);
             deploy.RequiredBy(WellKnownPipelineSteps.Deploy);
-            return new[] { publish, deploy };
+
+            // berthy destroy needs only the project and environment names, so destroy neither publishes nor builds.
+            var destroy = new PipelineStep
+            {
+                Name = $"berthy-destroy-{Name}",
+                Description = $"Runs berthy destroy for project {Name}.",
+                Action = ctx => new BerthyDestroyer(this, ctx).DestroyAsync(),
+            };
+            destroy.DependsOn(WellKnownPipelineSteps.DestroyPrereq);
+            destroy.RequiredBy(WellKnownPipelineSteps.Destroy);
+            return new[] { publish, deploy, destroy };
         }));
 
         Annotations.Add(new PipelineConfigurationAnnotation(context =>
@@ -69,6 +79,9 @@ public sealed class BerthyProjectResource : Resource, IComputeEnvironmentResourc
     internal BerthyManifest? PublishedManifest { get; set; }
 
     internal BerthyDeployTarget? Deployment { get; set; }
+
+    /// <summary>Whether <c>aspire destroy</c> passes <c>--volumes</c> to <c>berthy destroy</c>.</summary>
+    internal bool DestroyVolumes { get; set; }
 
     /// <summary>Returns the host name Berthy gives the endpoint's resource on the environment network.</summary>
     /// <param name="endpointReference">The endpoint whose resource supplies the host name.</param>

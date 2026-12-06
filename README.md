@@ -3,6 +3,7 @@
 Publishes an Aspire app model as a Berthy manifest and deploys it with the berthy CLI.
 `aspire publish` writes `berthy.yml` and one Compose file per Compose app.
 `aspire deploy` builds and pushes each image app, then runs `berthy deploy` with each pushed digest.
+`aspire destroy` runs `berthy destroy` on the same environment.
 
 ## Install
 
@@ -200,6 +201,44 @@ environment and finds its config and token as it does on the command line: the d
 `BERTHY_CONFIG`; then the token from the variable the config entry's `token_env` names, or the OS credential
 store. In CI, set `BERTHY_CONFIG` and that token variable. `aspire publish` never runs berthy.
 
+## Destroy
+
+```text
+aspire destroy
+```
+
+The destroy step `berthy-destroy-<project>` runs berthy twice, with the environment from `WithDeployment` and the
+`AddBerthyProject` name as the project:
+
+```text
+berthy destroy -e <env> --project <project> --confirm <project>/<env> --allow-recreate --dry-run
+berthy destroy -e <env> --project <project> --confirm <project>/<env> --allow-recreate
+```
+
+The dry run's plan goes to the step log. Then the step asks `Destroy Berthy environment <project>/<env>?`, as
+Aspire's other compute environments do, and runs the destroy only on yes. `aspire destroy --yes` skips the question.
+Without `--yes`, a run that cannot ask (`--non-interactive`, which Aspire refuses without `--yes` anyway, or an AppHost
+started with no CLI attached) stops before anything is removed. A failing dry run stops it too.
+
+It removes what `berthy destroy` removes: every app, managed ingress, helper and one-off containers, and images
+that nothing else on the agent uses. It keeps secrets, the state database and history, and the Cloudflare tunnel.
+Destroy needs neither publish nor a build: berthy destroy reads no manifest, so the output folder plays no part.
+
+- `--allow-recreate` is always passed. Berthy requires it when a stateful app (such as the sample's `db`) is among
+  the apps, and Aspire's question, or `--yes`, is the confirmation that stands in for it. Volumes are kept, so the
+  stateful app's data survives.
+- Volumes are kept by default, as in Berthy. To delete them too, call `WithDestroyVolumes()`:
+
+  ```csharp
+  builder.AddBerthyProject("sample")
+      .WithDeployment(builder.Configuration["Berthy:Environment"] ?? "dev")
+      .WithDestroyVolumes();
+  ```
+
+- The project is the `AddBerthyProject` name. A `ConfigureManifest` callback that changes `manifest.Project` would
+  make deploy and destroy target different projects: do not rename the project there.
+- berthy needs an `admin` token for destroy; it finds its config and token as it does for deploy.
+
 ## Check the committed manifest in CI
 
 Opt into Aspire's experimental output diffing so CI fails when the AppHost changed but nobody published again:
@@ -230,12 +269,7 @@ canonical hashes so CRLF checkouts do not show false drift. Every generated file
 
 - Deploying a subset of apps, or a dry run, through `aspire deploy`: use the berthy CLI.
 - Runtimes other than Docker and Podman for reading the digest: Aspire 17's push API returns no digest.
-- `aspire destroy`: the package adds publish and deploy steps only. Tear an environment down with Berthy.
-  `--confirm` must name the project and environment as `<project>/<env>`, or Berthy refuses before it sends
-  anything. When a stateful app is among them (as the sample's `db` is), pass `--allow-recreate`. Run with
-  `--dry-run` first and read what it would remove, for example
-  `berthy destroy --project <project> -e <env> --confirm <project>/<env> --allow-recreate --dry-run`. The same
-  command without `--dry-run` removes it at once, with no prompt.
+- Deleting the Cloudflare tunnel through `aspire destroy` (`berthy destroy --tunnel`): use the berthy CLI.
 - A package-owned drift check: Aspire's experimental one is used instead.
 
 ## Berthy limits

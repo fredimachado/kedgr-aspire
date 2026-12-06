@@ -10,7 +10,8 @@ using System.Text.Json;
 //               grandchild whose parent has already exited, so killing this process's tree cannot reach it.
 //   block       print its pid, then run until it is killed
 //   stdin       print its pid, read stdin to its end, then print how many bytes it held
-// Called as "image inspect …", it stands in for the docker CLI instead; see that case below.
+// Called as "image inspect …", it stands in for the docker CLI instead; called as "destroy …", which takes no
+// --manifest-dir, it records to its own folder. See those cases below.
 switch (args)
 {
     case ["--intermediate", var launcher]:
@@ -29,6 +30,17 @@ switch (args)
         Console.Write(File.ReadAllText(Path.Combine(cliFolder, "fake-cli-stdout")));
         var cliExit = Path.Combine(cliFolder, "fake-cli-exit");
         return File.Exists(cliExit) ? int.Parse(File.ReadAllText(cliExit).Trim(), CultureInfo.InvariantCulture) : 0;
+    case ["destroy", ..]:
+        // Stands in for berthy destroy. A test runs a copy of this program from a folder of its own: each call appends
+        // its arguments as one JSON line to fake-destroy.jsonl, and exits with the code in fake-destroy-dry-run-exit
+        // for a dry run, or fake-destroy-exit otherwise.
+        var destroyFolder = Path.GetDirectoryName(Environment.ProcessPath)!;
+        var dryRun = args.Contains("--dry-run");
+        File.AppendAllText(Path.Combine(destroyFolder, "fake-destroy.jsonl"), JsonSerializer.Serialize(args) + Environment.NewLine);
+        Console.WriteLine(dryRun ? "fake berthy: destroy plan" : "fake berthy: destroyed");
+        Console.Error.WriteLine("fake berthy: destroy stderr marker");
+        var destroyExit = Path.Combine(destroyFolder, dryRun ? "fake-destroy-dry-run-exit" : "fake-destroy-exit");
+        return File.Exists(destroyExit) ? int.Parse(File.ReadAllText(destroyExit).Trim(), CultureInfo.InvariantCulture) : 0;
     case ["--descendant"]:
         // Writes to the inherited stdout until the test kills it, or 10 minutes pass.
         var deadline = DateTime.UtcNow.AddMinutes(10);
