@@ -1,0 +1,30 @@
+# Generated from the Aspire app model by Kedgr.Aspire.Hosting. Do not edit: publish again instead.
+# Settings that differ per environment (protected, replicas, hostnames, ingress, backups, alerts)
+# belong in kedgr.<environment>.yml next to this file.
+project: shop
+registries:
+  registry.example.com:
+    username: acme
+    password_secret: REGISTRY_TOKEN
+apps:
+  web:
+    kind: image
+    image: registry.example.com/acme/web
+    roles:
+      web:
+        port: 80
+        health:
+          test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+          interval: "5s"
+          timeout: "3s"
+          start_period: "10s"
+          start_interval: "1s"
+          retries: 3
+  worker:
+    kind: image
+    image: registry.example.com/acme/worker
+    stateful: true
+    roles:
+      jobs:
+        health:
+          uptime: "20s"

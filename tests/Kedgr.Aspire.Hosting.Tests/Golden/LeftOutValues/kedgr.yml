@@ -1,0 +1,12 @@
+# Generated from the Aspire app model by Kedgr.Aspire.Hosting. Do not edit: publish again instead.
+# Settings that differ per environment (protected, replicas, hostnames, ingress, backups, alerts)
+# belong in kedgr.<environment>.yml next to this file.
+project: shop
+min_version: "2.0.0"
+apps:
+  api:
+    kind: image
+    image: registry.example.com/acme/api
+    roles:
+      web:
+        port: 8080

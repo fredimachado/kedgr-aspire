@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="samples/Kedgr.Aspire.Sample.AppHost/Kedgr.Aspire.Sample.AppHost.csproj" />
+  <Project Path="src/Kedgr.Aspire.Hosting/Kedgr.Aspire.Hosting.csproj" />
+  <Project Path="tests/Kedgr.Aspire.Hosting.Tests/Kedgr.Aspire.Hosting.Tests.csproj" />
+  <Project Path="tests/FakeKedgr/FakeKedgr.csproj" />
+</Solution>

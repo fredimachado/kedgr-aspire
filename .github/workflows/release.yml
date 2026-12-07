@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  BERTHY_VERSION: v1.0.1
+  KEDGR_VERSION: v2.0.0
   DOTNET_NOLOGO: "true"
 
 jobs:
@@ -37,20 +37,20 @@ jobs:
             exit 1
           fi
           echo "value=$version" >> "$GITHUB_OUTPUT"
-      - name: Install berthy ${{ env.BERTHY_VERSION }}
+      - name: Install kedgr ${{ env.KEDGR_VERSION }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd "$(mktemp -d "$RUNNER_TEMP/berthy.XXXXXX")"
-          gh release download "$BERTHY_VERSION" -R fredimachado/berthy -p berthy-linux-amd64 -p checksums.txt
+          cd "$(mktemp -d "$RUNNER_TEMP/kedgr.XXXXXX")"
+          gh release download "$KEDGR_VERSION" -R fredimachado/kedgr -p kedgr-linux-amd64 -p checksums.txt
           sha256sum --check --ignore-missing checksums.txt
-          mv berthy-linux-amd64 berthy
-          chmod +x berthy
+          mv kedgr-linux-amd64 kedgr
+          chmod +x kedgr
           printf '%s\n' "$PWD" >> "$GITHUB_PATH"
       - run: dotnet build -c Release -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.value }}
       - run: dotnet test -c Release --no-build
-      - run: dotnet pack src/Berthy.Aspire.Hosting -c Release --no-build -o artifacts -p:Version=${{ steps.version.outputs.value }}
+      - run: dotnet pack src/Kedgr.Aspire.Hosting -c Release --no-build -o artifacts -p:Version=${{ steps.version.outputs.value }}
       - uses: actions/upload-artifact@v7
         with:
           name: nupkg
