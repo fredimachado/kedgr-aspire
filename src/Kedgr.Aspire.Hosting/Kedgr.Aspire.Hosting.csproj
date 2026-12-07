@@ -6,7 +6,7 @@
     <NoWarn>$(NoWarn);ASPIREPIPELINES001;ASPIREPIPELINES002;ASPIREPIPELINES003;ASPIREPIPELINES004;ASPIRECOMPUTE001;ASPIRECOMPUTE003;ASPIRECONTAINERRUNTIME001</NoWarn>
 
     <PackageId>Kedgr.Aspire.Hosting</PackageId>
-    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionPrefix>0.2.0</VersionPrefix>
     <Authors>Fredi Machado</Authors>
     <Description>Publishes an Aspire app model as a Kedgr manifest, and deploys it with the kedgr CLI.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

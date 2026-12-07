@@ -284,12 +284,28 @@ canonical hashes so CRLF checkouts do not show false drift. Every generated file
 - Deploying every app: a first deploy of several image apps needs one `--version app=…` per image app. Later
   deploys can omit an app to keep the version it already runs. `aspire deploy` fills the versions for you.
 
+## Moving from Berthy.Aspire.Hosting
+
+Kedgr was called Berthy up to v1.0.1, and this package was `Berthy.Aspire.Hosting` up to 0.1.2. Neither Kedgr nor
+this package reads the old names. To move an AppHost:
+
+1. Move your machine and the server to Kedgr 2.0.0 first. Its
+   [release notes](https://github.com/fredimachado/kedgr/releases/tag/v2.0.0) say how.
+2. Replace the package reference `Berthy.Aspire.Hosting` with `Kedgr.Aspire.Hosting`.
+3. Rename the calls and types in the AppHost: `AddBerthyProject` is `AddKedgrProject`, `PublishAsBerthyApp` is
+   `PublishAsKedgrApp`, and every type that started with `Berthy`, such as `BerthyManifest`, starts with `Kedgr`.
+   If the AppHost reads `Berthy:Environment` from configuration, as the sample did, rename that key too.
+4. In the output folder, delete the generated `berthy.yml` and `compose/*.yml`, and rename each overlay
+   `berthy.<environment>.yml` to `kedgr.<environment>.yml`. Files the old package generated are not this
+   package's: a publish stops instead of overwriting them.
+5. Publish again. The package writes `kedgr.yml` and runs the `kedgr` CLI.
+
 ## Versioning
 
-This package is `0.x` while the Aspire pipeline APIs it uses are experimental. `VersionPrefix` is `0.1.0` in the
-csproj. CI packs `0.1.0-ci.<run>` and uploads the nupkg as an artifact.
+This package is `0.x` while the Aspire pipeline APIs it uses are experimental. `VersionPrefix` is `0.2.0` in the
+csproj. CI packs `0.2.0-ci.<run>` and uploads the nupkg as an artifact.
 
-To release, push a tag `v<version>`, for example `v0.1.0` or `v0.2.0-preview.1`. The Release workflow builds,
+To release, push a tag `v<version>`, for example `v0.2.0` or `v0.3.0-preview.1`. The Release workflow builds,
 tests and packs that version, then pushes the package and its symbols to nuget.org through trusted publishing,
 with no stored API key. The tag sets the package version; keep `VersionPrefix` ahead of the last release so CI
 builds sort after it.
