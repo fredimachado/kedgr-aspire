@@ -1,5 +1,7 @@
 # Kedgr.Aspire.Hosting
 
+[![NuGet](https://badgen.net/nuget/v/Kedgr.Aspire.Hosting)](https://www.nuget.org/packages/Kedgr.Aspire.Hosting)
+
 Publishes an Aspire app model as a Kedgr manifest and deploys it with the kedgr CLI.
 `aspire publish` writes `kedgr.yml` and one Compose file per Compose app.
 `aspire deploy` builds and pushes each image app, then runs `kedgr deploy` with each pushed digest.
