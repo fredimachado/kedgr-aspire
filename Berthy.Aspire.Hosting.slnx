@@ -1,6 +1,0 @@
-<Solution>
-  <Project Path="samples/Berthy.Aspire.Sample.AppHost/Berthy.Aspire.Sample.AppHost.csproj" />
-  <Project Path="src/Berthy.Aspire.Hosting/Berthy.Aspire.Hosting.csproj" />
-  <Project Path="tests/Berthy.Aspire.Hosting.Tests/Berthy.Aspire.Hosting.Tests.csproj" />
-  <Project Path="tests/FakeBerthy/FakeBerthy.csproj" />
-</Solution>

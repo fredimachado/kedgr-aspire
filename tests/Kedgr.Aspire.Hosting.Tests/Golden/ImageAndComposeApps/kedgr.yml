@@ -1,0 +1,42 @@
+# Generated from the Aspire app model by Kedgr.Aspire.Hosting. Do not edit: publish again instead.
+# Settings that differ per environment (protected, replicas, hostnames, ingress, backups, alerts)
+# belong in kedgr.<environment>.yml next to this file.
+project: shop
+min_version: "2.0.0"
+secrets:
+  SIGNING_KEY:
+    generate:
+      format: alnum
+      bytes: 32
+apps:
+  api:
+    kind: image
+    image: registry.example.com/acme/api
+    depends_on: ["db"]
+    roles:
+      web:
+        port: 8080
+        command: ["--urls", "http://+:8080"]
+        readiness:
+          path: "/health"
+    env:
+      secret:
+      - SIGNING_KEY
+      template:
+        DATABASE_URL: "postgres://app:${DB_PASSWORD}@db:5432/app"
+  db:
+    kind: compose
+    file: compose/db.yml
+    stateful: true
+    env:
+      secret:
+      - POSTGRES_PASSWORD: DB_PASSWORD
+  worker:
+    kind: image
+    image: registry.example.com/acme/worker
+    depends_on: ["api"]
+    roles:
+      worker: {}
+    env:
+      plain:
+        API_URL: "http://api-web:8080"

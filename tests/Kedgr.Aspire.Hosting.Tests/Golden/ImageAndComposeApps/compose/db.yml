@@ -1,0 +1,20 @@
+# Generated from the Aspire app model by Kedgr.Aspire.Hosting. Do not edit: publish again instead.
+# Settings that differ per environment (protected, replicas, hostnames, ingress, backups, alerts)
+# belong in kedgr.<environment>.yml next to this file.
+services:
+  db:
+    image: "postgres:17-alpine"
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    volumes:
+    - "db-data:/var/lib/postgresql/data"
+    networks:
+      kedgr:
+        aliases: ["db"]
+volumes:
+  db-data: {}
+networks:
+  kedgr:
+    external: true
+    name: "${KEDGR_NETWORK}"

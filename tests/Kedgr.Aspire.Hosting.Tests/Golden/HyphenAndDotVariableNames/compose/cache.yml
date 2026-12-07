@@ -1,0 +1,16 @@
+# Generated from the Aspire app model by Kedgr.Aspire.Hosting. Do not edit: publish again instead.
+# Settings that differ per environment (protected, replicas, hostnames, ingress, backups, alerts)
+# belong in kedgr.<environment>.yml next to this file.
+services:
+  cache:
+    image: "redis:7-alpine"
+    restart: unless-stopped
+    environment:
+      PRODUCT_API_HTTP: "${PRODUCT_API_HTTP}"
+    networks:
+      kedgr:
+        aliases: ["cache"]
+networks:
+  kedgr:
+    external: true
+    name: "${KEDGR_NETWORK}"

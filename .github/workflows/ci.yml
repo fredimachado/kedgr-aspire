@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  BERTHY_VERSION: v1.0.1
+  KEDGR_VERSION: v2.0.0
   DOTNET_NOLOGO: "true"
 
 jobs:
@@ -25,22 +25,22 @@ jobs:
         with:
           dotnet-version: "10.0.x"
           global-json-file: global.json
-      - name: Install berthy ${{ env.BERTHY_VERSION }}
+      - name: Install kedgr ${{ env.KEDGR_VERSION }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           runner_temp="$RUNNER_TEMP"
-          asset=berthy-linux-amd64
-          executable=berthy
+          asset=kedgr-linux-amd64
+          executable=kedgr
           if [[ "$RUNNER_OS" == Windows ]]; then
             runner_temp="$(cygpath -u "$runner_temp")"
-            asset=berthy-windows-amd64.exe
-            executable=berthy.exe
+            asset=kedgr-windows-amd64.exe
+            executable=kedgr.exe
           fi
 
-          cd "$(mktemp -d "$runner_temp/berthy.XXXXXX")"
-          gh release download "$BERTHY_VERSION" -R fredimachado/berthy -p "$asset" -p checksums.txt
+          cd "$(mktemp -d "$runner_temp/kedgr.XXXXXX")"
+          gh release download "$KEDGR_VERSION" -R fredimachado/kedgr -p "$asset" -p checksums.txt
           sha256sum --check --ignore-missing checksums.txt
           mv "$asset" "$executable"
           chmod +x "$executable"
@@ -49,11 +49,11 @@ jobs:
             install_path="$(cygpath -w "$install_path")"
           fi
           printf '%s\n' "$install_path" >> "$GITHUB_PATH"
-      - name: Print berthy version
-        run: berthy version
+      - name: Print kedgr version
+        run: kedgr version
       - run: dotnet build -c Release -p:ContinuousIntegrationBuild=true -p:VersionSuffix=ci.${{ github.run_number }}
       - run: dotnet test -c Release --no-build
-      - run: dotnet pack src/Berthy.Aspire.Hosting -c Release --no-build -o artifacts -p:VersionSuffix=ci.${{ github.run_number }}
+      - run: dotnet pack src/Kedgr.Aspire.Hosting -c Release --no-build -o artifacts -p:VersionSuffix=ci.${{ github.run_number }}
       - uses: actions/upload-artifact@v7
         if: matrix.os == 'ubuntu-latest'
         with:
