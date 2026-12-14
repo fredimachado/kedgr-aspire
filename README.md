@@ -207,7 +207,7 @@ kedgr deploy -e <env> --manifest-dir .kedgr --version <app>=sha256:<64 hex> …
 with one `--version` per image app the published manifest still has as an image app. Compose apps get none. Only
 Docker has been verified for that digest read; Podman has not.
 
-`kedgr deploy` runs migrations as a deploy step, and a failed `apply` fails `aspire deploy` with kedgr's exit code.
+`kedgr deploy` runs migrations as a deploy step. When `apply` fails after its retries, the Aspire deploy step fails and its error message reports kedgr's exit code.
 
 For an image Aspire built in the same run, that digest is the one just pushed. A pulled, partly local
 multi-platform image can leave a digest the registry does not have: kedgr then fails to pull it, and never
