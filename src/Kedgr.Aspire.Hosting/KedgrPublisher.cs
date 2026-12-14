@@ -103,6 +103,8 @@ internal sealed partial class KedgrPublisher(KedgrProjectResource project, Pipel
             configure(manifest);
         }
 
+        RequireMigrationsOnImageApps(manifest);
+
         var path = Path.Combine(outputDirectory, ManifestFileName);
         var manifestContent = Header + Yaml.Write(ToYaml(manifest));
 
@@ -657,6 +659,14 @@ internal sealed partial class KedgrPublisher(KedgrProjectResource project, Pipel
         .Add("start_interval", health.StartInterval)
         .Add("retries", health.Retries);
 
+    // Kedgr's own key order for migrations (internal/manifest/keys.go).
+    private static YMap MigrationsYaml(KedgrMigrations migrations) => new YMap()
+        .Add("version", Yaml.Strings(migrations.Version))
+        .Add("apply", Yaml.Strings(migrations.Apply))
+        .Add("revert", migrations.Revert is { Count: > 0 } revert ? Yaml.Strings(revert) : null)
+        .Add("timeout", migrations.Timeout)
+        .Add("retries", migrations.Retries);
+
     private static YMap AppYaml(KedgrApp app)
     {
         var map = new YMap()
@@ -716,7 +726,9 @@ internal sealed partial class KedgrPublisher(KedgrProjectResource project, Pipel
             env.Add("template", template);
         }
 
-        return map.Add("env", env.IsEmpty ? null : env);
+        return map
+            .Add("env", env.IsEmpty ? null : env)
+            .Add("migrations", app.Migrations is null ? null : MigrationsYaml(app.Migrations));
     }
 
     // ---- Helpers ----------------------------------------------------------------------------------------------
@@ -767,6 +779,19 @@ internal sealed partial class KedgrPublisher(KedgrProjectResource project, Pipel
         if (!_warnings.Contains(message))
         {
             _warnings.Add(message);
+        }
+    }
+
+    // Kedgr documents migrations for image apps only (internal/manifest/keys.go) and config validate
+    // accepts them on a Compose app. Every other migrations rule is left to Kedgr.
+    private static void RequireMigrationsOnImageApps(KedgrManifest manifest)
+    {
+        foreach (var (name, app) in manifest.Apps)
+        {
+            if (app.Migrations is not null && app.Kind != KedgrAppKind.Image)
+            {
+                throw new DistributedApplicationException($"{name}: migrations belong to image apps, and this is a Compose app.");
+            }
         }
     }
 
