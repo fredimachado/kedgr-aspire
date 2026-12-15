@@ -107,6 +107,7 @@ Aspire owns the topology (what runs, how it connects). The overlays own everythi
 | `WithHttpProbe(ProbeType.Readiness, path)` | role `readiness.path` |
 | `WithHttpHealthCheck(path, statusCode)`, when no readiness probe is set | role `readiness.path`, and `readiness.status` when it is not 200; left out, with a warning, when it checks an endpoint other than the role's port |
 | Command-line args, container entrypoint | role `command` / `entrypoint`, or the Compose service's |
+| `PublishAsKedgrApp(configure: app => app.Migrations = …)` | `apps.<name>.migrations` |
 
 `web` and `worker` are the default role names. `PublishAsKedgrApp(role: …)` sets the role name, which changes both
 the manifest key under `roles` and the network alias `<app>-<role>`.
@@ -121,9 +122,9 @@ network serves TLS. An https endpoint inside a composed value (a `ReferenceExpre
 `https://host:port`.
 
 Never generated: `protected`, `replicas`, `resources`, `hostnames`, `ingress`, `backups`, `destinations`,
-`alerts`, `probes`, `jobs`, `migrations`, `hooks`. Put those in the hand-written overlays. `ConfigureManifest` and
+`alerts`, `probes`, `jobs`, `hooks`. Put those in the hand-written overlays. `ConfigureManifest` and
 `PublishAsKedgrApp(configure: …)` can change only what the public model exposes, for example `Health`,
-`Readiness`, `Stateful`, `Volumes` and `Command`.
+`Migrations`, `Readiness`, `Stateful`, `Volumes` and `Command`.
 
 ### Generated-file rules
 
@@ -162,6 +163,31 @@ A .NET project app is set the same way, with that app's own name and role name i
 Dockerfile app can use a `HEALTHCHECK` instruction instead, as the sample's `web` does when you leave `Health`
 unset. Set exactly one of `Test` and `Uptime`.
 
+### Migrations
+
+Migrations are for image apps only. Declare them through `PublishAsKedgrApp`:
+
+```csharp
+using Kedgr.Aspire.Hosting;
+
+builder.AddDockerfile("api", "api")
+    .PublishAsKedgrApp(configure: app => app.Migrations = new()
+    {
+        Version = ["/app/bin/migrate", "version"],
+        Apply = ["/app/bin/migrate", "up"],
+        Revert = ["/app/bin/migrate", "down-to", KedgrMigrations.Target],
+        Timeout = "5m",
+    });
+```
+
+Each command is a full command line. Kedgr replaces the image's entrypoint with the first item. The image must
+contain all three commands shown above. `Revert` is optional; when set, Kedgr needs exactly one argument equal to
+`KedgrMigrations.Target`. `Timeout` is a Go duration such as `5m`.
+
+The package writes commands, timeout and retries as given, as it does health durations. Run
+`kedgr config validate -e dev --manifest-dir .kedgr` to check them. Publish stops when migrations are declared on
+a Compose app. It leaves every other migration check to Kedgr.
+
 ## Deploy
 
 Run from the AppHost's folder, as with publish. `-o .kedgr` is the same output folder (or `.kedgr/<project>` when
@@ -180,6 +206,8 @@ kedgr deploy -e <env> --manifest-dir .kedgr --version <app>=sha256:<64 hex> …
 
 with one `--version` per image app the published manifest still has as an image app. Compose apps get none. Only
 Docker has been verified for that digest read; Podman has not.
+
+`kedgr deploy` runs migrations as a deploy step. When `apply` fails after its retries, the Aspire deploy step fails and its error message reports kedgr's exit code.
 
 For an image Aspire built in the same run, that digest is the one just pushed. A pulled, partly local
 multi-platform image can leave a digest the registry does not have: kedgr then fails to pull it, and never
@@ -281,7 +309,7 @@ canonical hashes so CRLF checkouts do not show false drift. Every generated file
   have them, so the package leaves them out of it. Aspire also writes the same endpoint as
   `PRODUCTDETAILS_API_HTTP`, which a Compose app does get.
 - One-shot tasks: a container that runs and exits does not fit an image app's role, which must keep running. Put
-  one-shots in Compose, or as Kedgr migrations or hooks.
+  one-shots in Compose, or as Kedgr [migrations](#migrations) or hooks.
 - Optional secrets: an `AsOptional()` secret parameter must still be set before Kedgr deploys.
 - Deploying every app: a first deploy of several image apps needs one `--version app=…` per image app. Later
   deploys can omit an app to keep the version it already runs. `aspire deploy` fills the versions for you.
@@ -304,8 +332,8 @@ this package reads the old names. To move an AppHost:
 
 ## Versioning
 
-This package is `0.x` while the Aspire pipeline APIs it uses are experimental. `VersionPrefix` is `0.2.0` in the
-csproj. CI packs `0.2.0-ci.<run>` and uploads the nupkg as an artifact.
+This package is `0.x` while the Aspire pipeline APIs it uses are experimental. `VersionPrefix` is `0.3.0` in the
+csproj. CI packs `0.3.0-ci.<run>` and uploads the nupkg as an artifact.
 
 To release, push a tag `v<version>`, for example `v0.2.0` or `v0.3.0-preview.1`. The Release workflow builds,
 tests and packs that version, then pushes the package and its symbols to nuget.org through trusted publishing,

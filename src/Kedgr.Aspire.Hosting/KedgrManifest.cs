@@ -76,6 +76,36 @@ public sealed class KedgrApp
 
     /// <summary>Container roles for an image app, keyed by name under <c>roles</c>.</summary>
     public SortedDictionary<string, KedgrRole> Roles { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Database migrations of an image app, written to <c>migrations</c>; Kedgr runs them as a deploy step.</summary>
+    public KedgrMigrations? Migrations { get; set; }
+}
+
+/// <summary>
+/// The commands Kedgr runs in one-off containers of the app's image. Each is a full command line:
+/// Kedgr replaces the image's entrypoint with the first item.
+/// Commands, timeout and retries are written as given:
+/// <c>kedgr config validate</c> and the agent check them.
+/// </summary>
+public sealed class KedgrMigrations
+{
+    /// <summary>The argument of <see cref="Revert"/> that Kedgr replaces with the schema state to return to.</summary>
+    public const string Target = "{target}";
+
+    /// <summary>Prints one line naming the current schema state, written to <c>migrations.version</c>.</summary>
+    public required List<string> Version { get; set; }
+
+    /// <summary>Brings the schema to the latest state the image knows, written to <c>migrations.apply</c>.</summary>
+    public required List<string> Apply { get; set; }
+
+    /// <summary>Brings the schema back to a state, written to <c>migrations.revert</c>; Kedgr needs exactly one argument that is <see cref="Target"/>. Null or empty writes no <c>revert</c>.</summary>
+    public List<string>? Revert { get; set; }
+
+    /// <summary>The time limit of each command as a Go duration such as <c>5m</c>, written to <c>migrations.timeout</c>. Null leaves Kedgr's default.</summary>
+    public string? Timeout { get; set; }
+
+    /// <summary>How many times a failed apply runs again, written to <c>migrations.retries</c>. Null leaves Kedgr's default.</summary>
+    public int? Retries { get; set; }
 }
 
 /// <summary>The literal values, secret references and templates in an app's <c>env</c>.</summary>

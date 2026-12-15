@@ -145,6 +145,36 @@ public class PublishGoldenTests
     }
 
     [Fact]
+    public async Task Migrations()
+    {
+        using var model = TestAppModel.Create();
+        model.Builder.AddContainerRegistry("registry", "registry.example.com", "acme");
+        model.Builder.AddKedgrProject("shop")
+            .ConfigureManifest(manifest => manifest.Apps["worker"].Migrations = new()
+            {
+                Version = ["/app/bin/migrate", "version"],
+                Apply = ["/app/bin/migrate", "up"],
+                Revert = [],
+            });
+        model.Builder.AddDockerfile("api", model.NewContextDirectory("api"))
+            .WithHttpEndpoint(targetPort: 8080)
+            .PublishAsKedgrApp(configure: app => app.Migrations = new()
+            {
+                Version = ["dotnet", "/app/Api.dll", "migrate", "version"],
+                Apply = ["dotnet", "/app/Api.dll", "migrate"],
+                Revert = ["dotnet", "/app/Api.dll", "migrate", "down-to", KedgrMigrations.Target],
+                Timeout = "2m30s",
+                Retries = 2,
+            });
+        model.Builder.AddDockerfile("worker", model.NewContextDirectory("worker"));
+
+        await model.RunAsync();
+
+        Golden.AssertMatches(nameof(Migrations), model.OutputDirectory);
+        KedgrCli.AssertValid(model.OutputDirectory);
+    }
+
+    [Fact]
     public async Task Quoting()
     {
         using var model = TestAppModel.Create();

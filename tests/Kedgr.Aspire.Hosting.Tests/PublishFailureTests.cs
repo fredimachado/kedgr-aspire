@@ -33,6 +33,26 @@ public class PublishFailureTests
     }
 
     [Fact]
+    public async Task Rejects_migrations_on_a_Compose_app()
+    {
+        using var model = TestAppModel.Create();
+        model.Builder.AddContainerRegistry("registry", "registry.example.com", "acme");
+        model.Builder.AddKedgrProject("shop")
+            .ConfigureManifest(manifest => manifest.Apps["db"].Migrations = new()
+            {
+                Version = ["/app/bin/migrate", "version"],
+                Apply = ["/app/bin/migrate", "up"],
+            });
+        model.Builder.AddDockerfile("api", model.NewContextDirectory("api"));
+        model.Builder.AddContainer("db", "postgres", "17-alpine");
+
+        var failure = await Assert.ThrowsAsync<DistributedApplicationException>(model.RunAsync);
+        Assert.Equal("db: migrations belong to image apps, and this is a Compose app.", failure.Message);
+        Assert.False(File.Exists(Path.Combine(model.OutputDirectory, "kedgr.yml")));
+        Assert.False(Directory.Exists(Path.Combine(model.OutputDirectory, "compose")));
+    }
+
+    [Fact]
     public void Rejects_an_invalid_project_name()
     {
         using var model = TestAppModel.Create();
